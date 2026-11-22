@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-11-22
+
+- 修复 Windows 下 `pathx.OpenRoot` 将盘符设备映射误判为 reparse point、导致正常工作目录无法打开的问题；仍会拒绝工作目录及其内部的 junction、符号链接等 reparse point。
 - `pathx.Root` 新增 `OpenDir`，支持在受限目录句柄下安全枚举根目录或内部目录，避免文件列表回退到不安全的字符串路径访问。
 - `filex` 新增 `WriteAtomicAt` 与 `CopyAtomicAt`，在 `pathx.Root` 约束的相对路径内完成临时文件写入、同步与原子替换。
 - `CopyAtomicAt` 可按选项创建父目录，并拒绝符号链接或 Windows reparse point 导致的根目录逃逸；补充正常写入与逃逸拒绝测试。

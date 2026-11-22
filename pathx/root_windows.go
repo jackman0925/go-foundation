@@ -26,11 +26,64 @@ func openRoot(path string) (rootHandle, error) {
 	if err != nil {
 		return nil, err
 	}
-	handle, err := ntOpen(0, `\??\`+abs, windows.FILE_GENERIC_READ|windows.FILE_TRAVERSE, windows.FILE_OPEN, windows.FILE_DIRECTORY_FILE)
+	// 盘符路径会先经过 Windows 的 \??\C: 设备映射；该映射本身是对象管理器
+	// 的符号链接，不能将 OBJ_DONT_REPARSE 直接用于完整绝对路径。
+	handle, relativePath, err := openVolumeRoot(abs)
 	if err != nil {
 		return nil, secureWindowsError(err)
 	}
+	if relativePath == "." {
+		return &windowsRoot{handle: handle}, nil
+	}
+	parts, err := rootParts(filepath.ToSlash(relativePath))
+	if err != nil {
+		windows.CloseHandle(handle)
+		return nil, err
+	}
+	for _, part := range parts {
+		next, err := ntOpen(handle, part, windows.FILE_GENERIC_READ|windows.FILE_TRAVERSE, windows.FILE_OPEN, windows.FILE_DIRECTORY_FILE)
+		if err != nil {
+			windows.CloseHandle(handle)
+			return nil, secureWindowsError(err)
+		}
+		if err := windows.CloseHandle(handle); err != nil {
+			windows.CloseHandle(next)
+			return nil, err
+		}
+		handle = next
+	}
 	return &windowsRoot{handle: handle}, nil
+}
+
+// openVolumeRoot 打开由 Windows 管理的卷根。卷根以下的每一级目录都必须由
+// ntOpen 以 OBJ_DONT_REPARSE 打开，确保用户配置的工作目录不会经过 reparse point。
+func openVolumeRoot(abs string) (windows.Handle, string, error) {
+	volume := filepath.VolumeName(abs)
+	if volume == "" {
+		return 0, "", ErrInvalidPath
+	}
+	volumeRoot := volume + `\`
+	relativePath, err := filepath.Rel(volumeRoot, abs)
+	if err != nil {
+		return 0, "", err
+	}
+	name, err := windows.UTF16PtrFromString(volumeRoot)
+	if err != nil {
+		return 0, "", err
+	}
+	handle, err := windows.CreateFile(
+		name,
+		windows.FILE_GENERIC_READ|windows.FILE_TRAVERSE,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+		nil,
+		windows.OPEN_EXISTING,
+		windows.FILE_FLAG_BACKUP_SEMANTICS,
+		0,
+	)
+	if err != nil {
+		return 0, "", err
+	}
+	return handle, relativePath, nil
 }
 
 func (r *windowsRoot) close() error { return windows.CloseHandle(r.handle) }
