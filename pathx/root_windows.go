@@ -258,7 +258,8 @@ func windowsAccess(flag int) uint32 {
 		return windows.FILE_GENERIC_READ | windows.FILE_GENERIC_WRITE
 	}
 	if flag&os.O_WRONLY != 0 {
-		return windows.FILE_GENERIC_WRITE
+		// os.File.Chmod 在 Windows 上先按句柄读取属性，再修改只读位。
+		return windows.FILE_GENERIC_WRITE | windows.FILE_READ_ATTRIBUTES
 	}
 	return windows.FILE_GENERIC_READ
 }

@@ -9,6 +9,7 @@
 
 ## [Unreleased]
 
+- 修复 Windows 受限根目录写入句柄缺少读取文件属性权限，导致 `filex.CopyAtomicAt` 在 `Chmod` 阶段以 `Access is denied` 失败的问题；补充创建与覆盖测试。
 - 修复 Windows 下 `pathx.Root.OpenDir("")` 使用无效的 `"."` 相对对象名，导致工作目录根路径无法读取的问题；补充根目录枚举回归测试。
 - Windows `pathx.Root` 将 NT 的对象不存在、名称冲突和访问被拒绝状态映射为 Go 标准错误，保证文件不存在、重名上传和权限处理可跨平台复用。
 

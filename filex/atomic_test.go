@@ -227,6 +227,24 @@ func TestCopyAtomicAt(t *testing.T) {
 	}
 }
 
+func TestCopyAtomicAtReplacesFileThroughRoot(t *testing.T) {
+	rootDir := t.TempDir()
+	root, err := pathx.OpenRoot(rootDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	for _, value := range []string{"first", "replacement"} {
+		if _, err := CopyAtomicAt(root, "nested/report.txt", strings.NewReader(value), AtomicWriteOptions{Mode: 0o644, CreateDir: true}); err != nil {
+			t.Fatalf("CopyAtomicAt(%q): %v", value, err)
+		}
+		got, err := os.ReadFile(filepath.Join(rootDir, "nested", "report.txt"))
+		if err != nil || string(got) != value {
+			t.Fatalf("content=%q err=%v, want %q", got, err, value)
+		}
+	}
+}
+
 func TestCopyAtomicAtRejectsSymlinkEscape(t *testing.T) {
 	rootDir := t.TempDir()
 	outside := filepath.Join(t.TempDir(), "outside.txt")
