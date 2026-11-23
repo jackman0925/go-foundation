@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+- 修复 Windows 下 `pathx.Root.OpenDir("")` 使用无效的 `"."` 相对对象名，导致工作目录根路径无法读取的问题；补充根目录枚举回归测试。
+- Windows `pathx.Root` 将 NT 的对象不存在、名称冲突和访问被拒绝状态映射为 Go 标准错误，保证文件不存在、重名上传和权限处理可跨平台复用。
+
 ## [0.2.5] - 2026-11-22
 
 - 修复 Windows 下 `pathx.OpenRoot` 将盘符设备映射误判为 reparse point、导致正常工作目录无法打开的问题；仍会拒绝工作目录及其内部的 junction、符号链接等 reparse point。

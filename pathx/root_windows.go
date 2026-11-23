@@ -90,8 +90,9 @@ func (r *windowsRoot) close() error { return windows.CloseHandle(r.handle) }
 
 func (r *windowsRoot) openDir(name string) (*os.File, error) {
 	if name == "" || name == "." {
-		// 单独打开根目录，避免 DuplicateHandle 共享目录枚举状态。
-		handle, err := ntOpen(r.handle, ".", windows.FILE_GENERIC_READ|windows.FILE_TRAVERSE, windows.FILE_OPEN, windows.FILE_DIRECTORY_FILE)
+		// 单独打开根目录，避免 DuplicateHandle 共享目录枚举状态。NT API 中
+		// RootDirectory 下的 "." 不是合法对象名，空相对名称才表示根目录本身。
+		handle, err := ntOpen(r.handle, "", windows.FILE_GENERIC_READ|windows.FILE_TRAVERSE, windows.FILE_OPEN, windows.FILE_DIRECTORY_FILE)
 		if err != nil {
 			return nil, secureWindowsError(err)
 		}
@@ -325,6 +326,14 @@ func secureWindowsError(err error) error {
 		switch status {
 		case windows.STATUS_REPARSE_POINT_ENCOUNTERED, windows.STATUS_STOPPED_ON_SYMLINK:
 			return fmt.Errorf("%w: reparse point is not allowed", ErrPathEscape)
+		case windows.STATUS_NO_SUCH_FILE, windows.STATUS_OBJECT_NAME_NOT_FOUND, windows.STATUS_OBJECT_PATH_NOT_FOUND:
+			// 统一为 Go 标准不存在错误，调用方无需感知 Windows NT 状态码。
+			return fmt.Errorf("%w: %v", os.ErrNotExist, err)
+		case windows.STATUS_OBJECT_NAME_COLLISION:
+			// O_EXCL 等原子创建场景依赖 os.ErrExist 判断重名冲突。
+			return fmt.Errorf("%w: %v", os.ErrExist, err)
+		case windows.STATUS_ACCESS_DENIED:
+			return fmt.Errorf("%w: %v", os.ErrPermission, err)
 		}
 	}
 	return err
