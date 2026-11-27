@@ -1,11 +1,15 @@
 package idgen
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"sync"
 	"time"
 )
+
+// ErrSafeNumberIDClockRollback 表示时间前缀回退，生成器拒绝发号以避免重复。
+var ErrSafeNumberIDClockRollback = errors.New("safe number id clock moved backwards")
 
 const (
 	defaultSafeNumberIDSequenceDigits = 3
@@ -18,7 +22,7 @@ const (
 type SafeNumberIDOptions struct {
 	// SequenceDigits 控制同一秒内的序列位数，默认 3，最大 4。
 	SequenceDigits int
-	// Location 控制 ID 中日期时间前缀使用的时区，默认使用本地时区。
+	// Location 控制 ID 中日期时间前缀使用的时区，默认 UTC；建议避免有夏令时的时区。
 	Location *time.Location
 }
 
@@ -42,7 +46,7 @@ func NewSafeNumberID(options SafeNumberIDOptions) (*SafeNumberID, error) {
 		return nil, fmt.Errorf("sequence digits must be between 1 and %d", maxSafeNumberIDSequenceDigits)
 	}
 	if options.Location == nil {
-		options.Location = time.Local
+		options.Location = time.UTC
 	}
 
 	maxSequence := int64(1)
@@ -81,6 +85,11 @@ func (s *SafeNumberID) NextString() (string, error) {
 	defer s.mu.Unlock()
 
 	currentSecond := s.now().In(s.location).Format(safeNumberIDPrefixLayout)
+	// 固定宽度时间前缀可以按字典序比较；回拨时保留高水位和序号。
+	// 也拒绝两位年份从 99 回到 00，避免同一实例跨世纪重用前缀。
+	if currentSecond < s.lastSecond {
+		return "", ErrSafeNumberIDClockRollback
+	}
 	if currentSecond == s.lastSecond {
 		if s.sequence >= s.maxSequence {
 			return "", fmt.Errorf("safe number id sequence exhausted in second %s", currentSecond)

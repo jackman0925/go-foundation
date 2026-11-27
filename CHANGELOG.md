@@ -9,6 +9,11 @@
 
 ## [Unreleased]
 
+- 新增 `Snowflake.NextHex`，复用雪花生成器状态，返回可作为 JS 字符串使用的小写十六进制 ID。
+
+- SafeNumberID 增加时间前缀回拨检测并保留序号高水位；默认时区从本地时区改为 UTC，显式 Location 配置保持支持。
+- 补充回拨恢复、序号耗尽和跨年测试，明确多实例、重启及两位年份的唯一性限制。
+
 ## [0.2.7] - 2026-11-23
 
 - 修复 Windows 受限根目录写入句柄缺少读取文件属性权限，导致 `filex.CopyAtomicAt` 在 `Chmod` 阶段以 `Access is denied` 失败的问题；补充创建与覆盖测试。

@@ -2,6 +2,7 @@ package idgen
 
 import (
 	"fmt"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -69,6 +70,16 @@ func (s *Snowflake) NextID() (int64, error) {
 
 	s.lastTimestamp = timestamp
 	return ((timestamp - s.epochMillis) << 22) | (s.machineID << 12) | s.sequence, nil
+}
+
+// NextHex 生成下一个 ID 并返回不带 0x 前缀、不补零的小写十六进制字符串。
+// 与 NextID 共享序号；每次调用都会生成新 ID。前端应始终将结果作为字符串处理。
+func (s *Snowflake) NextHex() (string, error) {
+	id, err := s.NextID()
+	if err != nil {
+		return "", err
+	}
+	return strconv.FormatInt(id, 16), nil
 }
 
 func (s *Snowflake) waitNextMillis(lastTimestamp int64) int64 {
