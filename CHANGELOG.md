@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-11-28
+
 - 新增 `Snowflake.NextHex`，复用雪花生成器状态，返回可作为 JS 字符串使用的小写十六进制 ID。
 
 - SafeNumberID 增加时间前缀回拨检测并保留序号高水位；默认时区从本地时区改为 UTC，显式 Location 配置保持支持。
