@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+- 新增 `netx.DetectInterfaceKind`，独立查询系统报告的 ethernet/wifi/unknown 类型；Windows、Linux、macOS 分平台实现，macOS 关闭 CGO 时降级为 unknown，不改变现有地址筛选。
+
 ## [0.2.8] - 2026-11-28
 
 - 新增 `Snowflake.NextHex`，复用雪花生成器状态，返回可作为 JS 字符串使用的小写十六进制 ID。

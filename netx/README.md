@@ -22,6 +22,42 @@ subnets := netx.InterfacesBySubnet(interfaces, bindAddr, showAll)
 
 ## 注意事项
 
+### 查询有线或 Wi-Fi 接口
+
+```go
+interfaces, err := net.Interfaces()
+if err != nil {
+	return err
+}
+for _, iface := range interfaces {
+	kind, err := netx.DetectInterfaceKind(iface.Name)
+	if err != nil {
+		// TODO: 记录查询错误；仍可展示该接口已有的地址，不要因识别失败过滤地址。
+		continue
+	}
+	switch kind {
+	case netx.InterfaceWiFi:
+		// TODO: 显示 Wi-Fi 标识。
+	case netx.InterfaceEthernet:
+		// TODO: 显示以太网标识。
+	default:
+		// TODO: 显示类型未知。
+	}
+}
+```
+
+示例需导入标准库 `net` 和本库 `netx`。本接口独立于 IPv4 筛选，不改变 NetworkInterface 结构或 LocalIPv4Interfaces 的行为。
+
+- Windows 使用 GetIfEntry2Ex 查询类型及 HardwareInterface/FilterInterface 标志；虚拟接口不追溯底层连接方式。
+- Linux 使用 sysfs 的设备关联、wireless/phy80211 标记及接口类型；无设备关联或不支持的设备总线返回 unknown。
+- macOS 使用 SystemConfiguration 原生接口，需要 CGO 和系统 SDK；CGO_ENABLED=0 时仍可编译，但类型查询返回 unknown。
+- 其他平台返回 unknown。网卡不存在或系统查询失败返回 unknown 和 error；未确认类型返回 unknown、nil。
+- 不根据网卡名称或私有 IP 猜测类型；网卡改名不影响类型判断。
+- ethernet/wifi 仅表示操作系统报告的信息，不代表已连接、能上网或访问某个目标实际使用该网卡。
+- 虚拟机内模拟网卡可能被系统报告为硬件以太网；不承诺识别宿主机的实际物理链路，unknown 也不能解释为“不是 Wi-Fi”。
+
+系统接口依据：[Windows MIB_IF_ROW2](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/ns-netioapi-mib_if_row2)、[Apple 网络接口类型](https://developer.apple.com/documentation/systemconfiguration/network-interface-types)。
+
 ### 收集 LAN 地址候选
 
 Windows 的 `vEthernet` 可能承载实际可用的局域网地址。需要展示完整候选时使用已有选项：
