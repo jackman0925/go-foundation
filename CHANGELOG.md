@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+- 新增 `moneyx`，提供整数分金额格式化、千分位和人民币中文大写，使用整数运算并覆盖 int64 边界。
+
 - 新增 `netx.DetectInterfaceKind`，独立查询系统报告的 ethernet/wifi/unknown 类型；Windows、Linux、macOS 分平台实现，macOS 关闭 CGO 时降级为 unknown，不改变现有地址筛选。
 
 ## [0.2.8] - 2026-11-28
